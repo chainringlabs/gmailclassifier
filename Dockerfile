@@ -5,7 +5,7 @@
 # Base images come from chainringlabs/base-images: signature-verified copies of
 # cgr.dev/chainguard/python, held back 3 days (`aged`). Both tags move together
 # from the same daily record, so the builder's venv matches the runtime Python.
-FROM ghcr.io/chainringlabs/base/python-dev:aged@sha256:fbcaaaf39fa2d0c8cb15e836bc57a6966103e0aaacc76b643e0d596729f1e9fb AS builder
+FROM ghcr.io/chainringlabs/base/python-dev:aged@sha256:08141c5166ee89eac4b79d1ab4dc284c1796b5f264d66f0675742819ac511655 AS builder
 
 USER root
 
@@ -25,7 +25,7 @@ RUN --mount=type=cache,target=/root/.cache/uv \
 
 RUN mkdir -p /app/data && chown -R nonroot:nonroot /app
 
-FROM ghcr.io/chainringlabs/base/python:aged@sha256:4ba1897d53045d3661b549ca66aa1888816d67c27632aca7913cd521d10589cc
+FROM ghcr.io/chainringlabs/base/python:aged@sha256:884deb80d867bc984df53f9f2e2a205b9c2922c53ec992fcbeeb1ad7aad711c3
 
 WORKDIR /app
 
