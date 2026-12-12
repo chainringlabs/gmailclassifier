@@ -9,7 +9,7 @@ FROM ghcr.io/chainringlabs/base/python-dev:aged@sha256:4ce2a816a359b0fd231a23361
 
 USER root
 
-COPY --from=ghcr.io/astral-sh/uv:0.13@sha256:c27ad011934a5ce853963fef628d402706dac38f6621bf9ccdae416e8fb225e8 /uv /uvx /usr/local/bin/
+COPY --from=ghcr.io/astral-sh/uv:0.13@sha256:9e1afff0fa28872489c48436636abdb8b81f1a7cb4ad2052e73cb28b834f0027 /uv /uvx /usr/local/bin/
 
 WORKDIR /app
 
