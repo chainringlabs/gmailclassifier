@@ -23,7 +23,7 @@ Verify a deployment's prerequisites, build and publish a signed container image,
 ### Code
 - verify_setup.py
 - Dockerfile, docker-compose.yml, .dockerignore
-- .github/workflows/test.yml, docker-publish.yml, supply-chain.yml, ghcr-retention.yml
+- .github/workflows/test.yml, docker-publish.yml, supply-chain.yml, ghcr-retention.yml, codex-review.yml
 - renovate.json, osv-scanner.toml
 - pyproject.toml (`[tool.pytest.ini_options]`, `[tool.coverage.*]`), .flake8
 
@@ -39,6 +39,7 @@ Verify a deployment's prerequisites, build and publish a signed container image,
 5. `supply-chain.yml` — on pull requests, weekly and on demand: the shared scan from `chainringlabs/ci` (diff mode on pull requests, full otherwise).
 6. `docker-publish.yml` — on push to `main`: the full scan gates an amd64 build to GHCR, signed with cosign, with SBOM and provenance attestations.
 7. `ghcr-retention.yml` — weekly prune of old image versions.
+7. `codex-review.yml` — on pull requests: the shared advisory AI review from `chainringlabs/ci`, posted as one comment; not a required check.
 7. `renovate.json` — automerge policy, digest pinning, Chainguard builder/runtime lockstep.
 
 ## Spec Coverage
@@ -46,7 +47,7 @@ Verify a deployment's prerequisites, build and publish a signed container image,
 | Facet  | Spec IDs | Implemented | Deferred | Gaps |
 |--------|----------|-------------|----------|------|
 | IMAGE  | OPS-IMAGE-001 to OPS-IMAGE-006 | 6 | 0 | 0 |
-| CI     | OPS-CI-001 to OPS-CI-009 | 9 | 0 | 0 |
+| CI     | OPS-CI-001 to OPS-CI-011 | 11 | 0 | 0 |
 | DEPS   | OPS-DEPS-001 to OPS-DEPS-005 | 5 | 0 | 0 |
 | VERIFY | OPS-VERIFY-001 to OPS-VERIFY-006 | 6 | 0 | 0 |
 

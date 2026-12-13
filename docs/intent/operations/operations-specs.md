@@ -24,6 +24,8 @@ Status markers: `[x]` observed working in current code, `[ ]` specified but brok
 - [x] **OPS-CI-007**: When an image is pushed, CI shall sign its digest with keyless cosign and shall attest an SPDX SBOM and build provenance to the registry.
 - [x] **OPS-CI-008**: Every Monday and on manual dispatch, CI shall prune GHCR versions of the image, keeping `latest` and the five most recent tagged versions and deleting untagged versions.
 - [x] **OPS-CI-009**: When a pull request is opened or updated, CI shall build the `linux/amd64` image without pushing it, so the build job fails on a Dockerfile or lockfile regression.
+- [x] **OPS-CI-010**: When a pull request is opened, reopened, marked ready for review or receives a new commit, `codex-review.yml` shall call the organization's shared Codex review workflow, pinned by commit, granting it `contents: read` and `pull-requests: write` and passing the `OPENROUTER_API_KEY` secret by name, and shall cancel a review of the same pull request that is still running.
+- [x] **OPS-CI-011**: The checks `codex-review.yml` reports shall not be among the checks required to merge into `main`.
 
 ## Dependency Scanning and Policy
 

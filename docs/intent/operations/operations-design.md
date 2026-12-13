@@ -75,6 +75,10 @@ On push to `main`:
 
 `ghcr-retention.yml` runs every Monday (and on demand): keep `latest` plus the five most recent tagged versions, delete untagged versions.
 
+## AI Review: `codex-review.yml`
+
+`codex-review.yml` calls the organization's shared Codex review workflow (`chainringlabs/ci`, pinned by commit) when a pull request is opened, reopened, marked ready or pushed to. It gives each pull request a second opinion from a model of a different vendor than the agent that writes most of the code, posted as one comment that later runs edit. It is advisory: its checks (`review / Review` and `review / Comment`) are not required, and a failed or mistaken review blocks nothing. The shared workflow treats the pull request as untrusted text. Its `Review` job can only read the repository and runs OpenAI's Codex action with no network, sending its requests to OpenRouter under the organization's `OPENROUTER_API_KEY` secret, which the caller passes by name. Its `Comment` job, the only one whose token can write to the pull request, runs no code from it. Draft pull requests, bot-authored ones and ones from forks are skipped, and a new commit cancels the review of the one before it.
+
 ## Dependency Policy: `renovate.json`
 
 - Semantic commits, dependency dashboard, no rate limiting, New York timezone, runs weeknights and weekends.
@@ -104,6 +108,7 @@ On push to `main`:
 | Lint severity | flake8 fails only on syntax errors and undefined names; style findings are advisory; black is enforced | Fail on every flake8 finding | Formatting is objective and black decides it; style warnings are informative (workflow comments, `test.yml`). |
 | PR gate scope | Tests, lint, and an image build without push | Tests and lint only | A Dockerfile or lockfile regression should fail the pull request, not the first push to `main`. |
 | Pre-flight probe | Send one real decision request | Only check that the key is non-empty; list models | Jev does not appear in OpenRouter's text-model listing, so the only end-to-end proof is a real decision; it costs about $0.00002 (docstring, `verify_setup.py:105`). |
+| Standing of the AI review | An advisory comment; its checks are not required | A required check; a review that requests changes | Its accuracy on this codebase is unmeasured. As a gate, a model's mistake or a provider outage would block merges, Renovate's auto-merge among them. |
 
 ## Open Questions & Future Decisions
 
@@ -126,7 +131,7 @@ _None._
 ## References
 
 - `verify_setup.py`, `Dockerfile`, `docker-compose.yml`, `.dockerignore`
-- `.github/workflows/test.yml`, `docker-publish.yml`, `supply-chain.yml`, `ghcr-retention.yml`
+- `.github/workflows/test.yml`, `docker-publish.yml`, `supply-chain.yml`, `ghcr-retention.yml`, `codex-review.yml`
 - `renovate.json`, `osv-scanner.toml`, `.flake8`, `pyproject.toml`
 - README.md: "Docker Deployment"; DEPLOYMENT.md; TESTING.md: "Continuous Integration"
 - Consumers of the container defaults: `docs/intent/agent-runtime/agent-runtime-design.md` (Configuration)
