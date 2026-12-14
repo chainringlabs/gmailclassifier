@@ -54,8 +54,8 @@ Ordered so that an earlier tenet wins a conflict with a later one.
 
 1. **Keep polling over stopping.** When one email or one poll fails, log it and continue; the loop ends only on an operator interrupt. The opposite, stopping on the first unexpected failure so nothing is silently skipped, is a reasonable choice this project does not make.
 2. **Send less to the model.** When unsure whether a piece of email content helps classification, strip it before sending. The opposite, sending the full message and letting the model weigh it, trades privacy and accuracy on noisy mail for simplicity.
-3. **Classify once over classify eventually.** When the outcome of handling an email is uncertain (model unreachable, label write failed), prefer marking it handled and moving on over retrying until success. The opposite, retrying so no email is ever skipped, is the choice the code made before the Jev rewrite and remains available if skipped mail during outages becomes a real cost.
-4. **Current by default.** Dependency and base-image updates land automatically after a short stability window; humans review majors only. The opposite, reviewing every update, is defensible for a service with more users than this one.
+3. **Classify once over classify eventually.** When the outcome of handling an email is uncertain (model unreachable, label write failed), prefer marking it handled and moving on over retrying until success. The opposite, retrying so no email is ever skipped, is worth revisiting if skipped mail during outages becomes a real cost.
+4. **Current by default.** Prefer dependency and base-image updates that land on their own over reviewing each one; the policy is in `docs/intent/operations/`. The opposite, reviewing every update, is defensible for a service with more users than this one.
 
 ## System Design
 
