@@ -36,14 +36,20 @@ def normalize_urls(text: str) -> str:
 _HTML_HINT = re.compile(
     r"<\s*(html|body|div|p|br|table|tr|td|span|a|img)\b", re.IGNORECASE
 )
-_HTML_DROP = re.compile(
-    r"<(script|style|head|title)\b[^>]*>.*?</\1\s*>", re.IGNORECASE | re.DOTALL
+# Every pattern below must stay linear on sender-controlled input. A tag is
+# "<" then anything but "<" or ">" up to ">", so a scan from an unclosed "<"
+# stops at the next "<" instead of running to the end of the text.
+_DROPPED_BLOCKS = ("script", "style", "head", "title")
+_HTML_DROP_OPEN = re.compile(
+    r"<(" + "|".join(_DROPPED_BLOCKS) + r")\b[^<>]*>", re.IGNORECASE
 )
+_HTML_DROP_CLOSE = {
+    name: re.compile(rf"</{name}\s*>", re.IGNORECASE) for name in _DROPPED_BLOCKS
+}
 _HTML_BREAK = re.compile(
-    r"<\s*(br|/p|/div|/tr|/li|/h[1-6]|/table)\b[^>]*>", re.IGNORECASE
+    r"<\s*(br|/p|/div|/tr|/li|/h[1-6]|/table)\b[^<>]*>", re.IGNORECASE
 )
-_HTML_TAG = re.compile(r"<[^>]*>")
-_HTML_COMMENT = re.compile(r"<!--.*?-->", re.DOTALL)
+_HTML_TAG = re.compile(r"<[^<>]*>")
 
 
 # @spec INTAKE-TEXT-004
@@ -52,7 +58,48 @@ def looks_like_html(text: str) -> bool:
     return bool(_HTML_HINT.search(text))
 
 
-# @spec INTAKE-TEXT-003, INTAKE-TEXT-005
+def _remove_comments(text: str) -> str:
+    """
+    Replace each <!-- ... --> with a space. Once no "-->" follows an opener,
+    none follows any later opener either, so the search stops there.
+    """
+    out, pos = [], 0
+    while (start := text.find("<!--", pos)) >= 0:
+        end = text.find("-->", start + 4)
+        if end < 0:
+            break
+        out.append(text[pos:start])
+        out.append(" ")
+        pos = end + 3
+    out.append(text[pos:])
+    return "".join(out)
+
+
+def _remove_dropped_blocks(text: str) -> str:
+    """
+    Replace each script, style, head, or title block with a space. A kind of
+    block whose closer is missing after one opener is missing after every
+    later opener, so that kind is not searched for again.
+    """
+    out, pos, scan, closed_out = [], 0, 0, set()
+    while match := _HTML_DROP_OPEN.search(text, scan):
+        name = match.group(1).lower()
+        scan = match.end()
+        if name in closed_out:
+            continue
+        close = _HTML_DROP_CLOSE[name].search(text, match.end())
+        if close is None:
+            closed_out.add(name)
+            continue
+        opened_at = match.start()
+        out.append(text[pos:opened_at])
+        out.append(" ")
+        pos = scan = close.end()
+    out.append(text[pos:])
+    return "".join(out)
+
+
+# @spec INTAKE-TEXT-003, INTAKE-TEXT-005, INTAKE-TEXT-007, INTAKE-TEXT-008
 def strip_html(text: str) -> str:
     """
     Reduce an HTML fragment to its visible text.
@@ -60,10 +107,11 @@ def strip_html(text: str) -> str:
     Drops script/style/head blocks and comments, turns block-level closers and
     <br> into newlines, removes remaining tags, unescapes entities and
     collapses whitespace. Regex based on purpose: good enough for
-    classification, no extra dependency.
+    classification, no extra dependency. Runs in linear time, because the
+    input is sender-controlled and not yet capped.
     """
-    text = _HTML_COMMENT.sub(" ", text)
-    text = _HTML_DROP.sub(" ", text)
+    text = _remove_comments(text)
+    text = _remove_dropped_blocks(text)
     text = _HTML_BREAK.sub("\n", text)
     text = _HTML_TAG.sub(" ", text)
     text = html.unescape(text)

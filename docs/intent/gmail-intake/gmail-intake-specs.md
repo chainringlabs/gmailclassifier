@@ -14,6 +14,8 @@ Status markers: `[x]` observed working in current code, `[ ]` specified but brok
 - [x] **INTAKE-AUTH-006**: When the token setup script is run and a token file already exists, the script shall ask for confirmation and, on yes, rename the existing token to `<token path>.backup` before starting a browser-mode OAuth flow.
 - [x] **INTAKE-AUTH-007**: If the token setup script is run and the credentials file is missing, then the script shall print download instructions and exit non-zero without starting an OAuth flow.
 - [x] **INTAKE-AUTH-008**: If headless mode requires an OAuth flow and standard input is not an interactive terminal, then the Gmail client shall raise an error naming `setup_token.py` instead of waiting for pasted input.
+- [x] **INTAKE-AUTH-009**: When the Gmail client writes the token file, it shall set the file to owner-only read and write permission (mode `0600`), whether the file is newly created or already existed with another mode.
+- [x] **INTAKE-AUTH-010**: When the token setup script backs up an existing token to `<token path>.backup`, the script shall set the backup file to owner-only read and write permission (mode `0600`).
 
 ## Fetching
 
@@ -24,6 +26,8 @@ Status markers: `[x]` observed working in current code, `[ ]` specified but brok
 - [x] **INTAKE-FETCH-005**: If fetching one message by id fails with a Gmail API error, then the Gmail client shall log the error and return no record (`None`).
 - [x] **INTAKE-FETCH-006**: If listing unread messages fails with a Gmail API error, then the Gmail client shall let the error propagate so the caller's poll cycle is counted as failed rather than as an empty inbox.
 - [x] **INTAKE-FETCH-007**: When asked for unread messages in a single call (the token setup script's connection check), the Gmail client shall list ids (INTAKE-FETCH-001) and fetch each (INTAKE-FETCH-002), omitting messages whose fetch returned no record.
+- [x] **INTAKE-FETCH-008**: If building the record of a fetched message raises an error (for example while extracting its body), then the Gmail client shall log the error with the message id and return no record (`None`).
+- [x] **INTAKE-FETCH-009**: If fetching one message by id fails with an error that is not a Gmail API error (a transport failure, for example), then the Gmail client shall let the error propagate so the caller's poll cycle is counted as failed.
 
 ## Body Extraction
 
@@ -31,7 +35,7 @@ Status markers: `[x]` observed working in current code, `[ ]` specified but brok
 - [x] **INTAKE-BODY-002**: When a message payload has parts and no `text/plain` part with data exists at any depth, the Gmail client shall use the first `text/html` part with data at any depth, reduced to visible text (INTAKE-TEXT-003), as the body.
 - [x] **INTAKE-BODY-003**: When a message payload has no parts, the Gmail client shall decode the payload's own body data as the body, reducing it to visible text when the payload MIME type is `text/html`.
 - [x] **INTAKE-BODY-004**: When no body data is found in a message payload, the Gmail client shall return an empty body string.
-- [x] **INTAKE-BODY-005**: The Gmail client shall decode message body data from URL-safe base64 as UTF-8.
+- [x] **INTAKE-BODY-005**: The Gmail client shall decode message body data from URL-safe base64 as UTF-8, replacing each byte sequence that is not valid UTF-8 with the Unicode replacement character U+FFFD.
 
 ## Text Reduction
 
@@ -41,3 +45,5 @@ Status markers: `[x]` observed working in current code, `[ ]` specified but brok
 - [x] **INTAKE-TEXT-004**: The text-reduction helpers shall classify a string as HTML only when it contains one of the structural tags `html`, `body`, `div`, `p`, `br`, `table`, `tr`, `td`, `span`, `a`, or `img`.
 - [x] **INTAKE-TEXT-005**: When reducing HTML that ends in a tag with no closing `>`, the text-reduction helpers shall leave that fragment as literal text rather than removing it.
 - [x] **INTAKE-TEXT-006**: URL reduction shall be idempotent: reducing already-reduced text shall return it unchanged.
+- [x] **INTAKE-TEXT-007**: The text-reduction helpers shall reduce HTML in time that grows linearly with the length of the input, including input made of many comments, `script`, `style`, `head`, or `title` blocks, or tags whose closer never occurs.
+- [x] **INTAKE-TEXT-008**: When reducing HTML, the text-reduction helpers shall treat a tag as `<` followed by characters other than `<` and `>` up to the first `>`, leaving a `<` that has another `<` before its `>` as literal text.

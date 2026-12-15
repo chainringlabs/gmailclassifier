@@ -3,6 +3,9 @@ Unit tests for gmail_client.py
 """
 
 import base64
+import logging
+import os
+import stat
 from unittest.mock import MagicMock, Mock, mock_open, patch
 
 import pytest
@@ -104,8 +107,34 @@ class TestAuthenticate:
             GmailClient("creds.json", "token.json", ["scope"])
 
         creds.refresh.assert_called_once()
-        mock_file.assert_called_once_with("token.json", "w", encoding="utf-8")
+        mock_file.assert_called_once()
+        assert mock_file.call_args.args == ("token.json", "w")
         mock_file().write.assert_called_once_with('{"token": "fresh"}')
+
+    # @spec INTAKE-AUTH-009
+    def test_new_token_file_is_owner_only(self, client, tmp_path):
+        client.token_path = str(tmp_path / "token.json")
+        creds = MagicMock()
+        creds.to_json.return_value = '{"token": "new"}'
+
+        client._save_token(creds)
+
+        assert stat.S_IMODE(os.stat(client.token_path).st_mode) == 0o600
+        assert (tmp_path / "token.json").read_text() == '{"token": "new"}'
+
+    # @spec INTAKE-AUTH-009
+    def test_existing_loose_token_file_is_tightened_on_write(self, client, tmp_path):
+        token = tmp_path / "token.json"
+        token.write_text('{"token": "old and longer"}')
+        os.chmod(token, 0o664)
+        client.token_path = str(token)
+        creds = MagicMock()
+        creds.to_json.return_value = '{"token": "new"}'
+
+        client._save_token(creds)
+
+        assert stat.S_IMODE(os.stat(token).st_mode) == 0o600
+        assert token.read_text() == '{"token": "new"}'
 
     # @spec INTAKE-AUTH-003, INTAKE-AUTH-005
     def test_runs_oauth_flow_when_no_token(self):
@@ -267,6 +296,25 @@ class TestGetMessage:
         _get_call(client).side_effect = _make_http_error()
         assert client.get_message("m1") is None
 
+    # @spec INTAKE-FETCH-008
+    def test_record_build_failure_is_logged_and_returns_none(self, client, caplog):
+        """Sender-controlled MIME nesting deep enough to exhaust recursion."""
+        payload = {"mimeType": "text/plain", "body": {"data": _b64("deep")}}
+        for _ in range(5000):
+            payload = {"mimeType": "multipart/mixed", "parts": [payload]}
+        _get_call(client).return_value = {"payload": payload, "snippet": ""}
+
+        with caplog.at_level(logging.ERROR, logger="gmail_client"):
+            assert client.get_message("m-deep") is None
+
+        assert "m-deep" in caplog.text
+
+    # @spec INTAKE-FETCH-009
+    def test_transport_error_from_fetch_propagates(self, client):
+        _get_call(client).side_effect = TimeoutError("read timed out")
+        with pytest.raises(TimeoutError):
+            client.get_message("m1")
+
 
 @pytest.mark.unit
 class TestGetMessageBody:
@@ -301,6 +349,28 @@ class TestGetMessageBody:
     def test_uses_direct_body_when_no_parts(self, client):
         payload = {"body": {"data": _b64("direct")}}
         assert client._get_message_body(payload) == "direct"
+
+    # @spec INTAKE-BODY-005
+    def test_invalid_utf8_bytes_are_replaced_not_raised(self, client):
+        latin1 = base64.urlsafe_b64encode("Café menu".encode("latin-1")).decode()
+        payload = {
+            "parts": [{"mimeType": "text/plain", "body": {"data": latin1}}],
+        }
+        assert client._get_message_body(payload) == "Caf\ufffd menu"
+
+    # @spec INTAKE-BODY-005
+    def test_invalid_utf8_message_still_yields_a_record(self, client):
+        latin1 = base64.urlsafe_b64encode("Résumé attached".encode("latin-1")).decode()
+        _get_call(client).return_value = {
+            "payload": {
+                "headers": [],
+                "mimeType": "text/plain",
+                "body": {"data": latin1},
+            },
+            "snippet": "",
+        }
+        record = client.get_message("m1")
+        assert record["body"] == "R\ufffdsum\ufffd attached"
 
     # @spec INTAKE-BODY-004
     def test_returns_empty_when_no_body(self, client):

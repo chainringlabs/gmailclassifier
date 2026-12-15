@@ -31,22 +31,22 @@ Authenticate to Gmail, list unread inbox message ids, fetch messages on request,
 **Purpose:** Be the only place that talks to Gmail on the read side. The agent gets ids first, then flat records (`id`, `subject`, `from`, `date`, `body`, `snippet`) for the ones it asks for, with the body extracted as text (HTML reduced) but not otherwise reduced or capped.
 
 **Key Components:**
-1. `GmailClient._authenticate` — loads the JSON token (or a legacy pickled one, rewriting it as JSON), refreshes it, or runs an OAuth flow (browser on port 8080, or console paste-back in headless mode, which requires a TTY), then builds the Gmail v1 service.
-2. `GmailClient.list_unread_ids` / `get_message` — list `INBOX` + `UNREAD` ids up to `max_results` (errors propagate); fetch one message in `format="full"` (errors return `None`). `get_unread_messages` composes them for the token script.
-3. `GmailClient._get_message_body` — depth-first over nested parts: first `text/plain` with data, else first `text/html` reduced through `strip_html`, else the direct body.
-4. `mail_text.strip_html` / `looks_like_html` / `normalize_urls` — pure text helpers; intake uses HTML reduction, jev-decision uses URL reduction.
-5. `setup_token.py` — generates a token on a machine with a browser for copying to a headless host.
+1. `GmailClient._authenticate` — loads the JSON token (or a legacy pickled one, rewriting it as JSON), refreshes it, or runs an OAuth flow (browser on port 8080, or console paste-back in headless mode, which requires a TTY), then builds the Gmail v1 service. The token file is written owner-only (`0600`).
+2. `GmailClient.list_unread_ids` / `get_message` — list `INBOX` + `UNREAD` ids up to `max_results` (errors propagate); fetch one message in `format="full"` (a Gmail API error or a failure to build the record returns `None`; a transport error propagates). `get_unread_messages` composes them for the token script.
+3. `GmailClient._get_message_body` — depth-first over nested parts: first `text/plain` with data, else first `text/html` reduced through `strip_html`, else the direct body. Part data is decoded as UTF-8 with invalid bytes replaced.
+4. `mail_text.strip_html` / `looks_like_html` / `normalize_urls` — pure text helpers; intake uses HTML reduction, jev-decision uses URL reduction. HTML reduction runs in linear time on sender-controlled input.
+5. `setup_token.py` — generates a token on a machine with a browser for copying to a headless host; a backup of an earlier token is owner-only.
 
 ## Spec Coverage
 
 | Facet | Spec IDs | Implemented | Deferred | Gaps |
 |-------|----------|-------------|----------|------|
-| AUTH  | INTAKE-AUTH-001 to INTAKE-AUTH-008 | 8 | 0 | 0 |
-| FETCH | INTAKE-FETCH-001 to INTAKE-FETCH-007 | 7 | 0 | 0 |
+| AUTH  | INTAKE-AUTH-001 to INTAKE-AUTH-010 | 10 | 0 | 0 |
+| FETCH | INTAKE-FETCH-001 to INTAKE-FETCH-009 | 9 | 0 | 0 |
 | BODY  | INTAKE-BODY-001 to INTAKE-BODY-005 | 5 | 0 | 0 |
-| TEXT  | INTAKE-TEXT-001 to INTAKE-TEXT-006 | 6 | 0 | 0 |
+| TEXT  | INTAKE-TEXT-001 to INTAKE-TEXT-008 | 8 | 0 | 0 |
 
-**Summary:** 26 of 26 active specs implemented; 0 deferred. All are cited by `@spec` annotations in code. INTAKE-AUTH-006 and INTAKE-AUTH-007 (`setup_token.py`) are verified by running the script rather than by a test, per the HLD.
+**Summary:** 32 of 32 active specs implemented; 0 deferred. All are cited by `@spec` annotations in code. INTAKE-AUTH-006, INTAKE-AUTH-007, and INTAKE-AUTH-010 (`setup_token.py`) are verified by running the script rather than by a test, per the HLD.
 
 ## Key Findings
 
