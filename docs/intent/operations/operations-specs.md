@@ -11,7 +11,8 @@ Status markers: `[x]` observed working in current code, `[ ]` specified but brok
 - [x] **OPS-IMAGE-003**: The runtime stage shall run as the `nonroot` user, with `/app` and `/app/data` owned by that user.
 - [x] **OPS-IMAGE-004**: The runtime stage shall copy only root-level `*.py` files and the built venv; tests, documentation other than the README, the environment file, credentials, tokens, and Docker files shall be excluded by `.dockerignore`.
 - [x] **OPS-IMAGE-005**: The runtime image shall default `GMAIL_HEADLESS_MODE` to `true`, the credentials, token, and label-file paths to `/app/*.json`, and `STATE_FILE` to `/app/data/.email_state.json`, and shall start `python main.py`.
-- [x] **OPS-IMAGE-006**: The compose definition shall mount `credentials.json`, `token.json`, and `classifier_config.json` read-only, mount `./data` read-write, load the environment file, and restart the container unless stopped.
+- [x] **OPS-IMAGE-006**: The compose definition shall mount `credentials.json` and `classifier_config.json` read-only, mount `token.json` and `./data` read-write, load the environment file, and restart the container unless stopped.
+- [x] **OPS-IMAGE-007**: The compose definition shall run the container as the host user and group given by `UID` and `GID`, defaulting to `1000:1000`, so the process owns the mounted owner-only token and the ledger directory.
 
 ## Continuous Integration and Publishing
 

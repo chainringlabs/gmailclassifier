@@ -16,7 +16,18 @@ logger = logging.getLogger(__name__)
 
 # @spec INTAKE-BODY-005
 def _decode(data: str) -> str:
-    return base64.urlsafe_b64decode(data).decode("utf-8")
+    """Part data is in the sender's charset; bytes that are not UTF-8 become U+FFFD."""
+    return base64.urlsafe_b64decode(data).decode("utf-8", errors="replace")
+
+
+TOKEN_FILE_MODE = 0o600
+
+
+def _owner_only_opener(path: str, flags: int) -> int:
+    """Open for writing with owner-only permission, tightening an existing file."""
+    fd = os.open(path, flags, TOKEN_FILE_MODE)
+    os.fchmod(fd, TOKEN_FILE_MODE)
+    return fd
 
 
 class GmailClient:
@@ -51,8 +62,12 @@ class GmailClient:
             with open(self.token_path, "rb") as token:
                 return pickle.load(token), True
 
+    # @spec INTAKE-AUTH-009
     def _save_token(self, creds) -> None:
-        with open(self.token_path, "w", encoding="utf-8") as token:
+        """The token holds the refresh token and client secret: owner-only."""
+        with open(
+            self.token_path, "w", encoding="utf-8", opener=_owner_only_opener
+        ) as token:
             token.write(creds.to_json())
 
     # @spec INTAKE-AUTH-001, INTAKE-AUTH-002, INTAKE-AUTH-003, INTAKE-AUTH-004, INTAKE-AUTH-005
@@ -150,11 +165,15 @@ class GmailClient:
         return messages
 
     # @spec INTAKE-FETCH-002, INTAKE-FETCH-003, INTAKE-FETCH-004, INTAKE-FETCH-005
+    # @spec INTAKE-FETCH-008, INTAKE-FETCH-009
     def get_message(self, msg_id: str) -> Optional[Dict]:
         """
         Fetch one message in full and return its record, or None on a Gmail
-        API error. The body is extracted text only: URL reduction and the
-        length cap are the classifier's job (jev_classifier.build_state).
+        API error or when the fetched content cannot be turned into a record.
+        Other errors from the fetch call itself (a transport failure) propagate
+        so the poll cycle counts as failed. The body is extracted text only:
+        URL reduction and the length cap are the classifier's job
+        (jev_classifier.build_state).
         """
         try:
             message = (
@@ -167,6 +186,17 @@ class GmailClient:
             logger.error(f"Error getting message details for {msg_id}: {error}")
             return None
 
+        try:
+            return self._build_record(msg_id, message)
+        except Exception as error:
+            # Sender-controlled content (MIME nesting, for example) must not
+            # stop the poll: skip this message and see it again next cycle.
+            logger.error(
+                f"Error building record for {msg_id}: {type(error).__name__}: {error}"
+            )
+            return None
+
+    def _build_record(self, msg_id: str, message: Dict) -> Dict:
         headers = message["payload"].get("headers", [])
 
         def header(name: str, default: str) -> str:

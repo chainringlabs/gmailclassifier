@@ -6,6 +6,8 @@ Tests cover:
 - HTML detection and reduction to visible text
 """
 
+import time
+
 import pytest
 
 from mail_text import looks_like_html, normalize_urls, strip_html
@@ -103,3 +105,36 @@ class TestStripHtml:
     def test_truncated_tag_at_end_does_not_eat_text(self):
         # gmail_client caps bodies at 5000 chars, which can cut mid-tag
         assert strip_html('<p>kept</p><a href="https://x') == 'kept\n<a href="https://x'
+
+    # @spec INTAKE-TEXT-008
+    def test_lone_less_than_before_a_tag_is_kept_as_text(self):
+        assert strip_html("<p>a < b <i>c</i></p>") == "a < b c"
+
+
+@pytest.mark.unit
+class TestStripHtmlLinearTime:
+    """Sender-controlled HTML must not make reduction quadratic."""
+
+    # About 100 KB of unclosed openers. Quadratic reduction takes seconds on
+    # each of these; linear reduction takes milliseconds, so the bound is loose.
+    LIMIT_SECONDS = 0.5
+
+    # @spec INTAKE-TEXT-007
+    @pytest.mark.parametrize(
+        "opener, count",
+        [
+            ("<!--", 25_000),
+            ("<script>", 12_500),
+            ("<script", 14_000),
+            ("<", 100_000),
+            ("<br", 33_000),
+        ],
+    )
+    def test_unclosed_openers_reduce_in_linear_time(self, opener, count):
+        text = "<div>Order shipped</div>" + opener * count
+        start = time.perf_counter()
+        result = strip_html(text)
+        elapsed = time.perf_counter() - start
+
+        assert result.startswith("Order shipped")
+        assert elapsed < self.LIMIT_SECONDS, f"{elapsed:.2f}s for {len(text)} chars"

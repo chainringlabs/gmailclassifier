@@ -6,6 +6,7 @@ Generate Gmail OAuth token for use in headless environments.
 Run this on a machine with a browser, then copy token.json to your server/container.
 """
 
+import os
 import sys
 from pathlib import Path
 from gmail_client import GmailClient
@@ -40,7 +41,9 @@ def main():
 
         # Backup existing token
         backup_path = f"{config.GMAIL_TOKEN_PATH}.backup"
+        # @spec INTAKE-AUTH-010
         Path(config.GMAIL_TOKEN_PATH).rename(backup_path)
+        os.chmod(backup_path, 0o600)  # same secrets as the token: owner-only
         print(f"✓ Backed up existing token to {backup_path}")
 
     print()
