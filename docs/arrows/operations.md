@@ -34,7 +34,7 @@ Verify a deployment's prerequisites, build and publish a signed container image,
 **Key Components:**
 1. `verify_setup.py` — pre-flight: Python version, credentials and label files, label-file content, API key presence, importable dependencies, and one paid probe of the decisions endpoint.
 2. `Dockerfile` — two-stage build on digest-pinned Chainguard Python images; `uv sync --frozen --no-dev` into a venv copied to a distroless runtime; runs as `nonroot`.
-3. `docker-compose.yml` — mounts credentials, token, and label config read-only plus a `./data` volume for the ledger.
+3. `docker-compose.yml` — runs as the host user (`UID`/`GID`, default `1000:1000`); mounts credentials and label config read-only, the token read-write, and a `./data` volume for the ledger.
 4. `test.yml` — on pull requests: unit tests with a 90% coverage floor, flake8, black, and an amd64 image build without push.
 5. `supply-chain.yml` — on pull requests, weekly and on demand: the shared scan from `chainringlabs/ci` (diff mode on pull requests, full otherwise).
 6. `docker-publish.yml` — on push to `main`: the full scan gates an amd64 build to GHCR, signed with cosign, with SBOM and provenance attestations.
@@ -46,12 +46,12 @@ Verify a deployment's prerequisites, build and publish a signed container image,
 
 | Facet  | Spec IDs | Implemented | Deferred | Gaps |
 |--------|----------|-------------|----------|------|
-| IMAGE  | OPS-IMAGE-001 to OPS-IMAGE-006 | 6 | 0 | 0 |
+| IMAGE  | OPS-IMAGE-001 to OPS-IMAGE-007 | 7 | 0 | 0 |
 | CI     | OPS-CI-001 to OPS-CI-011 | 11 | 0 | 0 |
 | DEPS   | OPS-DEPS-001 to OPS-DEPS-005 | 5 | 0 | 0 |
 | VERIFY | OPS-VERIFY-001 to OPS-VERIFY-006 | 6 | 0 | 0 |
 
-**Summary:** 26 of 26 active specs implemented; 0 deferred. The Dockerfile, compose file, all four workflows, and `verify_setup.py` carry `@spec` comments. OPS-DEPS-002 to OPS-DEPS-004 live in `renovate.json`, which cannot carry comments, and are cited from the LLD only. No operations spec has a unit test: CI, IMAGE, and DEPS specs are verified by the workflows running on every pull request and push to `main`; VERIFY specs by running the script. This is the accepted convention per the HLD. No `@spec` annotations exist; workflow YAML and Dockerfiles take `# @spec` comments but none are present yet.
+**Summary:** 29 of 29 active specs implemented; 0 deferred. The Dockerfile, compose file, all four workflows, and `verify_setup.py` carry `@spec` comments. OPS-DEPS-002 to OPS-DEPS-004 live in `renovate.json`, which cannot carry comments, and are cited from the LLD only. No operations spec has a unit test: CI, IMAGE, and DEPS specs are verified by the workflows running on every pull request and push to `main`; VERIFY specs by running the script. This is the accepted convention per the HLD. No `@spec` annotations exist; workflow YAML and Dockerfiles take `# @spec` comments but none are present yet.
 
 ## Key Findings
 

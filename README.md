@@ -365,7 +365,7 @@ docker-compose logs -f
 
 **Important Volume Mounts:**
 - `./credentials.json:/app/credentials.json` - Gmail OAuth credentials (read-only)
-- `./token.json:/app/token.json` - Gmail OAuth token (read-only)
+- `./token.json:/app/token.json` - Gmail OAuth token (read-write: refreshed by the agent; owner-only)
 - `./classifier_config.json:/app/classifier_config.json` - Labels and descriptions (read-only)
 - `./data:/app/data` - State persistence directory (stores `.email_state.json`)
 

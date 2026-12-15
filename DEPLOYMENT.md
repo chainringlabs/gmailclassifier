@@ -54,8 +54,9 @@ If you must authorize on the server itself, set `GMAIL_HEADLESS_MODE=true` and r
    docker run -d \
      --name gmail-classifier \
      --restart unless-stopped \
+     --user "$(id -u):$(id -g)" \
      -v $(pwd)/credentials.json:/app/credentials.json:ro \
-     -v $(pwd)/token.json:/app/token.json:ro \
+     -v $(pwd)/token.json:/app/token.json \
      -v $(pwd)/classifier_config.json:/app/classifier_config.json:ro \
      -v $(pwd)/data:/app/data \
      --env-file .env \
@@ -83,6 +84,8 @@ If you must authorize on the server itself, set `GMAIL_HEADLESS_MODE=true` and r
    ```bash
    docker compose down
    ```
+
+**Run as the token's owner.** `token.json` holds the refresh token and is written owner-only (mode `0600`), and the agent rewrites it whenever it refreshes the access token. The container therefore runs as the host user that owns `token.json` and `./data` (`--user` above; `user:` in `docker-compose.yml`, which defaults to `1000:1000`), and the token is mounted read-write. If your uid and gid are not 1000, add `UID=` and `GID=` lines to `.env`, which Compose reads for substitution, or start it with `env UID=$(id -u) GID=$(id -g) docker compose up -d`; a plain `UID=...` prefix fails because bash and zsh treat `UID` as read-only.
 
 **Important:** The `./data` volume is required to persist the email state file (`.email_state.json`) across container restarts. Without it, the agent would reprocess all unread emails after each restart.
 

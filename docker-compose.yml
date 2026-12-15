@@ -1,14 +1,20 @@
-# @spec OPS-IMAGE-006
+# @spec OPS-IMAGE-006, OPS-IMAGE-007
 services:
   gmail-classifier:
     build: .
     container_name: gmail-classifier
     restart: unless-stopped
 
-    # Mount credentials, token, and configs as secrets
+    # Run as the host user that owns token.json (mode 0600) and ./data.
+    # If yours is not 1000:1000, add UID= and GID= to .env (Compose reads it for
+    # substitution) or run `env UID=$(id -u) GID=$(id -g) docker compose up -d`.
+    user: "${UID:-1000}:${GID:-1000}"
+
+    # Credentials and label config read-only; the agent rewrites token.json
+    # when it refreshes the access token, so that mount is read-write.
     volumes:
       - ./credentials.json:/app/credentials.json:ro
-      - ./token.json:/app/token.json:ro
+      - ./token.json:/app/token.json
       - ./classifier_config.json:/app/classifier_config.json:ro
       - ./data:/app/data
 
