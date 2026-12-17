@@ -8,7 +8,7 @@ This project uses pytest for unit testing the Jev classifier, Gmail client, agen
 
 ## Requirements
 
-- Python 3.14
+- The Python version in `.python-version` (uv installs it)
 - [uv](https://docs.astral.sh/uv/)
 - pytest, pytest-cov, pytest-mock (installed via `uv sync`)
 
@@ -106,7 +106,7 @@ See `.github/workflows/test.yml` for CI configuration.
 
 ### CI Workflow
 
-- Runs on Python 3.14
+- Runs on the Python version in `.python-version`
 - Executes all unit tests
 - Generates coverage reports
 - Uploads coverage to Codecov
@@ -230,7 +230,7 @@ uv run pytest tests/ --cov=.
 Check Python version consistency:
 
 ```bash
-uv run python --version  # Should be 3.14.x
+uv run python --version  # Should match .python-version
 ```
 
 ## Resources

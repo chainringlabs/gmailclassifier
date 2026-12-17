@@ -51,10 +51,12 @@ The runtime image is distroless: no shell, no package manager. The process runs 
 
 Three jobs on every pull request:
 
-- **test**: `astral-sh/setup-uv` with lock-keyed cache; `uv python install 3.14`; `uv sync --frozen`; `pytest tests/ -m unit` with coverage to terminal, XML, and HTML; upload to Codecov (non-fatal); upload the HTML report as an artifact; fail if XML line coverage is below 90%.
+- **test**: `astral-sh/setup-uv` with lock-keyed cache; `uv python install`, which reads `.python-version`; `uv sync --frozen`; `pytest tests/ -m unit` with coverage to terminal, XML, and HTML; upload to Codecov (non-fatal); upload the HTML report as an artifact; fail if XML line coverage is below 90%.
 - **lint**: flake8 twice, first failing the job on syntax errors and undefined names only (`E9,F63,F7,F82`), then reporting everything else at `--max-complexity=10 --max-line-length=127` with exit-zero; then `black --check --diff`.
 
 - **build**: Buildx; build the image for `linux/amd64` with GitHub Actions cache and `push: false`, so Dockerfile and lockfile regressions fail the pull request.
+
+**Pinned Python.** `.python-version` names the exact Python version for local shells, the `test` and `lint` jobs and the shared supply-chain scan. The base images take theirs from a digest, so the shared workflow lint compares the two and fails the pull request when their `major.minor` differ: the tests run on the Python that ships. `requires-python` is a separate, lower floor.
 
 Only tests marked `unit` run. `integration` and `slow` markers are declared in `pyproject.toml` with no tests behind them.
 
