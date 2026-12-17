@@ -6,7 +6,7 @@ A single long-running agent that polls a Gmail inbox for unread messages, asks J
 
 ## Tech Stack
 
-- Language: Python 3.14
+- Language: Python 3.15, pinned in `.python-version` to match the base image
 - Package manager: uv (`uv.lock` is the source of truth; always `uv sync --frozen`)
 - HTTP: httpx2 (synchronous client, `MockTransport` in tests)
 - Gmail: google-api-python-client with google-auth-oauthlib

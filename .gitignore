@@ -7,7 +7,6 @@ classifier_config.json
 data/
 # State files
 .email_state.json
-.python-version
 data/*
 !data/.gitkeep
 

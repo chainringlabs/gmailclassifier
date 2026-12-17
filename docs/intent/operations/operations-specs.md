@@ -16,7 +16,7 @@ Status markers: `[x]` observed working in current code, `[ ]` specified but brok
 
 ## Continuous Integration and Publishing
 
-- [x] **OPS-CI-001**: When a pull request is opened or updated, CI shall install Python 3.14 and the frozen lockfile with uv and run the tests marked `unit` with coverage reported to terminal, XML, and HTML.
+- [x] **OPS-CI-001**: When a pull request is opened or updated, CI shall install the exact Python version `.python-version` names and the frozen lockfile with uv and run the tests marked `unit` with coverage reported to terminal, XML, and HTML.
 - [x] **OPS-CI-002**: If pull-request line coverage is below 90%, then the test job shall fail.
 - [x] **OPS-CI-003**: When a pull request is opened or updated, the lint job shall fail on flake8 syntax errors and undefined names (`E9`, `F63`, `F7`, `F82`) and shall report all other flake8 findings without failing.
 - [x] **OPS-CI-004**: If `black --check` reports any file that would be reformatted, then the lint job shall fail.
