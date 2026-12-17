@@ -39,7 +39,7 @@ Verify a deployment's prerequisites, build and publish a signed container image,
 5. `supply-chain.yml` — on pull requests, weekly and on demand: the shared scan from `chainringlabs/ci` (diff mode on pull requests, full otherwise).
 6. `docker-publish.yml` — on push to `main`: the full scan gates an amd64 build to GHCR, signed with cosign, with SBOM and provenance attestations.
 7. `ghcr-retention.yml` — weekly prune of old image versions.
-7. `codex-review.yml` — on pull requests: the shared advisory AI review from `chainringlabs/ci`, posted as one comment; not a required check.
+7. `codex-review.yml` — on pull requests: the shared advisory AI review from `chainringlabs/ci`, posted as a comment per reviewed commit; not a required check.
 7. `renovate.json` — automerge policy, digest pinning, Chainguard builder/runtime lockstep.
 
 ## Spec Coverage
